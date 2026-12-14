@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Register · Online Voting</title>
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+  <div id="top"></div>
+  <main class="wrap narrow">
+    <section class="card">
+      <h2>New Voter Registration</h2>
+      <p class="muted">Enter your details exactly as they appear on your Voter ID.</p>
+      <form id="registerForm" class="form" novalidate>
+        <label for="name">Full name</label>
+        <input id="name" autocomplete="name" required>
+        <label for="email">Email address</label>
+        <input id="email" type="email" autocomplete="email" required>
+        <label for="epic">Voter ID (EPIC)</label>
+        <input id="epic" maxlength="10" placeholder="ABC1234567" style="text-transform:uppercase" required>
+        <div class="grid-2">
+          <div class="form"><label for="age">Age</label><input id="age" type="number" min="18" max="120" placeholder="18 or above" required></div>
+          <div class="form"><label for="constituency">Constituency</label><select id="constituency" required></select></div>
+        </div>
+        <label for="residence">Residence</label>
+        <input id="residence" placeholder="City / address" autocomplete="street-address" required>
+        <label for="password">Password</label>
+        <div class="pw">
+          <input id="password" type="password" autocomplete="new-password" placeholder="At least 6 characters" required>
+          <button type="button" class="eye" aria-label="Show or hide password">👁</button>
+        </div>
+        <div class="meter"><div id="meterFill"></div></div>
+        <span class="hint" id="meterText"></span>
+        <label for="confirm">Confirm password</label>
+        <div class="pw">
+          <input id="confirm" type="password" autocomplete="new-password" required>
+          <button type="button" class="eye" aria-label="Show or hide password">👁</button>
+        </div>
+        <label class="check" style="text-transform:none;letter-spacing:0;font-size:.92rem">
+          <input id="declaration" type="checkbox">
+          <span>I declare that I am a citizen aged 18 or above and that the details given are true.</span>
+        </label>
+        <button class="btn primary" type="submit">Create account</button>
+      </form>
+      <p class="switch">Already registered? <a href="login.html">Login here</a></p>
+    </section>
+  </main>
+  <div id="bottom"></div>
+  <script type="module" src="js/register.js"></script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Envora prototype</title>
+<style>
+:root{--bg:#eef3f2;--surf:#fff;--ink:#12262b;--mut:#51696e;--line:#cddad8;--teal:#0e3b43;--ok:#2f8f6b;--warn:#b78100;--bad:#c2413b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1a1d;--surf:#13272b;--ink:#e6f0ee;--mut:#98b0b3;--line:#27434a;--teal:#7cc4cf;--ok:#52c196;--warn:#e0b030;--bad:#ef7b74}}
+:root[data-theme="dark"]{--bg:#0c1a1d;--surf:#13272b;--ink:#e6f0ee;--mut:#98b0b3;--line:#27434a;--teal:#7cc4cf;--ok:#52c196;--warn:#e0b030;--bad:#ef7b74}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+header{padding:28px 20px 8px;max-width:1040px;margin:auto}h1{font:600 34px/1.1 Georgia,serif;margin:0 0 6px;letter-spacing:-.01em}header p{margin:0;color:var(--mut);max-width:62ch}
+.banner{max-width:1040px;margin:12px auto;padding:8px 14px;border-left:4px solid var(--warn);background:var(--surf);font-size:14px;color:var(--mut)}
+nav{max-width:1040px;margin:12px auto 0;padding:0 20px;display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:inherit;color:var(--mut);cursor:pointer}nav button[aria-selected=true]{color:var(--ink);border-color:var(--teal);font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+main{max-width:1040px;margin:auto;padding:20px;display:grid;grid-template-columns:1fr 280px;gap:20px}@media(max-width:820px){main{grid-template-columns:1fr}}
+section{background:var(--surf);border:1px solid var(--line);padding:20px;border-radius:6px;min-width:0}h2{font:600 22px Georgia,serif;margin:0 0 10px}
+.btn{background:var(--teal);color:var(--bg);border:0;padding:10px 16px;border-radius:4px;font:inherit;font-weight:600;cursor:pointer;margin:0 8px 8px 0}.btn.alt{background:none;color:var(--ink);border:1px solid var(--line)}
+.drop{border:2px dashed var(--line);padding:22px;border-radius:6px;margin:12px 0;color:var(--mut)}pre{background:var(--bg);padding:12px;overflow-x:auto;font-size:13px;border-radius:4px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tag{padding:2px 9px;border-radius:10px;font-size:13px;font-weight:600;border:1px solid currentColor}.Low{color:var(--ok)}.Watch{color:var(--warn)}.High{color:var(--bad)}
+aside{background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:18px;align-self:start;font-size:14px}aside h3{margin:0 0 8px;font:600 17px Georgia,serif}
+svg{width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:4px}.msg{color:var(--mut)}.err{color:var(--bad)}
+.rep h3{margin:18px 0 6px;font:600 17px Georgia,serif}@media print{body{background:#fff;color:#000}nav,header,.banner,aside,.noprint{display:none!important}main{display:block;padding:0}section{display:none;border:0}section.rep-sec{display:block!important}}
+</style></head><body>
+<header><h1>Envora</h1><p>Turn assay and water-quality readings into a pollution screening map and report.</p></header>
+<div class="banner">Prototype. Readings, thresholds and screening signals are illustrative, not validated or compliance-checked.</div>
+<nav role="tablist"><button role="tab" data-t="data" aria-selected="true">1 Data</button><button role="tab" data-t="read">2 Readings</button><button role="tab" data-t="map">3 Map</button><button role="tab" data-t="rep">4 Report</button></nav>
+<main><div>
+<section id="data"><h2>Add your data</h2><p>Upload a CSV or load the example set of six Hyderabad water sites.</p>
+<button class="btn" id="ex">Load example data</button><label class="btn alt" style="display:inline-block">Upload CSV<input id="file" type="file" accept=".csv" hidden></label>
+<p id="status" class="msg" role="status">No data loaded yet.</p>
+<div class="drop">Required columns (header row):</div><pre id="tpl">sample_id,location,lat,lon,date,toxicity_inhibition_pct,lead_ug_l,cadmium_ug_l,ph</pre><button class="btn alt" id="cp">Copy header</button></section>
+<section id="read" hidden><h2>Sample readings</h2><div class="scroll" id="tbl"></div><p class="msg">Screening score = highest of: lead ÷ 10, cadmium ÷ 3, inhibition ÷ 50 (illustrative limits). Below 0.5 Low, below 1 Watch, 1 or more High.</p></section>
+<section id="map" hidden><h2>Hotspot map</h2><div id="svgbox"></div><p class="msg">Schematic layout from each sample's latitude and longitude. Not a basemap.</p></section>
+<section id="rep" class="rep-sec" hidden><h2>Screening report</h2><div class="rep" id="repbody"></div><button class="btn noprint" id="pr">Print report</button></section>
+</div>
+<aside><h3>Insight</h3><div id="ins">Load data to see what stands out.</div></aside></main>
+<script>
+var rows=[],EX="sample_id,location,lat,lon,date,toxicity_inhibition_pct,lead_ug_l,cadmium_ug_l,ph\nS01,Hussain Sagar north,17.4239,78.4738,2026-11-02,41,9.2,2.1,7.4\nS02,Musi River Nayapul,17.3616,78.4747,2026-11-02,63,14.8,3.9,7.9\nS03,Durgam Cheruvu,17.4336,78.3906,2026-11-03,22,3.1,0.6,7.2\nS04,Osman Sagar inlet,17.3835,78.2992,2026-11-03,8,1.2,0.2,7.1\nS05,Himayat Sagar,17.3360,78.3920,2026-11-04,12,1.9,0.3,7.3\nS06,Mir Alam Tank,17.3416,78.4430,2026-11-04,35,7.4,1.8,7.6";
+var $=function(i){return document.getElementById(i)},REQ=["sample_id","location","lat","lon","date","toxicity_inhibition_pct","lead_ug_l","cadmium_ug_l","ph"];
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function tab(t){["data","read","map","rep"].forEach(function(k){$(k).hidden=k!==t});document.querySelectorAll("nav button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.t===t)})}
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){tab(b.dataset.t)}});
+function score(r){return Math.max(r.lead_ug_l/10,r.cadmium_ug_l/3,r.toxicity_inhibition_pct/50)}
+function lvl(s){return s>=1?"High":s>=.5?"Watch":"Low"}
+function parse(txt){var L=txt.trim().split(/\r?\n/),h=L.shift().split(",").map(function(x){return x.trim()});
+var miss=REQ.filter(function(c){return h.indexOf(c)<0});if(miss.length)return{err:"Missing columns: "+miss.join(", ")};
+var out=[];for(var i=0;i<L.length;i++){var p=L[i].split(","),o={};h.forEach(function(c,j){o[c]=(p[j]||"").trim()});
+["lat","lon","toxicity_inhibition_pct","lead_ug_l","cadmium_ug_l","ph"].forEach(function(c){o[c]=parseFloat(o[c])});
+if(REQ.slice(2).concat([]).some(function(c){return c!=="date"&&isNaN(o[c])}))return{err:"Row "+(i+2)+" has a missing or non-numeric value."};o.s=score(o);o.lv=lvl(o.s);out.push(o)}
+return out.length?{rows:out}:{err:"The file has a header but no rows."}}
+function load(txt,name){var r=parse(txt);if(r.err){$("status").className="err";$("status").textContent=r.err+" Fix the file and upload again.";return}
+rows=r.rows;$("status").className="msg";$("status").textContent="Loaded "+rows.length+" samples from "+name+".";render();tab("read")}
+$("ex").onclick=function(){load(EX,"the example set")};
+$("file").onchange=function(e){var f=e.target.files[0];if(!f)return;var fr=new FileReader();fr.onload=function(){load(fr.result,f.name)};fr.readAsText(f)};
+$("cp").onclick=function(){try{navigator.clipboard.writeText($("tpl").textContent);$("cp").textContent="Copied"}catch(e){$("cp").textContent="Select and copy the header above"}};
+$("pr").onclick=function(){window.print()};
+function render(){
+var h="<table><tr><th>ID</th><th>Location</th><th>Date</th><th>Inhibition %</th><th>Pb µg/L</th><th>Cd µg/L</th><th>pH</th><th>Score</th><th>Status</th></tr>";
+rows.forEach(function(r){h+="<tr><td>"+esc(r.sample_id)+"</td><td>"+esc(r.location)+"</td><td>"+esc(r.date)+"</td><td>"+r.toxicity_inhibition_pct+"</td><td>"+r.lead_ug_l+"</td><td>"+r.cadmium_ug_l+"</td><td>"+r.ph+"</td><td>"+r.s.toFixed(2)+"</td><td><span class='tag "+r.lv+"'>"+r.lv+"</span></td></tr>"});
+$("tbl").innerHTML=h+"</table>";
+var la=rows.map(function(r){return r.lat}),lo=rows.map(function(r){return r.lon}),a=Math.min.apply(0,la),b=Math.max.apply(0,la),c=Math.min.apply(0,lo),d=Math.max.apply(0,lo),W=640,H=380,m=50;
+function X(v){return m+(d===c?.5:(v-c)/(d-c))*(W-2*m)}function Y(v){return H-m-(b===a?.5:(v-a)/(b-a))*(H-2*m)}
+var col={Low:"var(--ok)",Watch:"var(--warn)",High:"var(--bad)"},s="<svg viewBox='0 0 "+W+" "+H+"' role='img' aria-label='Sample locations coloured by screening status'>";
+for(var i=1;i<4;i++){s+="<line x1='"+(i*W/4)+"' y1='0' x2='"+(i*W/4)+"' y2='"+H+"' stroke='var(--line)'/><line x1='0' y1='"+(i*H/4)+"' x2='"+W+"' y2='"+(i*H/4)+"' stroke='var(--line)'/>"}
+rows.forEach(function(r){var rad=8+Math.min(r.s,1.5)*10;s+="<circle cx='"+X(r.lon)+"' cy='"+Y(r.lat)+"' r='"+rad+"' fill='"+col[r.lv]+"' fill-opacity='.35' stroke='"+col[r.lv]+"' stroke-width='2'/><text x='"+(X(r.lon)+rad+4)+"' y='"+(Y(r.lat)+4)+"' font-size='12' fill='var(--ink)'>"+esc(r.sample_id)+" "+esc(r.location)+"</text>"});
+$("svgbox").innerHTML=s+"</svg><p class='msg'>Circle size and colour follow the screening score: green Low, amber Watch, red High.</p>";
+var hi=rows.filter(function(r){return r.lv==="High"}),w=rows.filter(function(r){return r.lv==="Watch"}),top=rows.slice().sort(function(x,y){return y.s-x.s})[0];
+$("ins").innerHTML="<p><b>"+hi.length+" High</b>, "+w.length+" Watch, "+(rows.length-hi.length-w.length)+" Low across "+rows.length+" samples.</p><p>Highest score: <b>"+esc(top.location)+"</b> ("+top.s.toFixed(2)+"), driven by "+(function(){var q={"lead":top.lead_ug_l/10,"cadmium":top.cadmium_ug_l/3,"toxicity inhibition":top.toxicity_inhibition_pct/50},k="lead";for(var n in q)if(q[n]>q[k])k=n;return k})()+".</p><p class='msg'>Next step in a real version: retest High sites and validate limits with an expert.</p>";
+var rb="<p>Samples: "+rows.length+". Dates: "+esc(rows[0].date)+" to "+esc(rows[rows.length-1].date)+". Method: illustrative screening score (see Readings).</p><h3>Summary</h3><p>"+hi.length+" site(s) flagged High, "+w.length+" on Watch.</p><h3>Flagged sites</h3>";
+var fl=rows.filter(function(r){return r.lv!=="Low"}).sort(function(x,y){return y.s-x.s});
+rb+=fl.length?"<ul>"+fl.map(function(r){return "<li><b>"+esc(r.location)+"</b> ("+esc(r.sample_id)+"): "+r.lv+", score "+r.s.toFixed(2)+"; Pb "+r.lead_ug_l+" µg/L, Cd "+r.cadmium_ug_l+" µg/L, inhibition "+r.toxicity_inhibition_pct+"%.</li>"}).join("")+"</ul>":"<p>No sites flagged.</p>";
+$("repbody").innerHTML=rb+"<h3>Limits</h3><p>Prototype output. Thresholds are placeholders and not mapped to any regulation. Not for compliance decisions.</p>"}
+</script></body></html>

@@ -1,0 +1,46 @@
+const base = 'http://localhost:3000';
+let pass = 0, failN = 0;
+const call = async (path, { method = 'GET', body, token } = {}) => {
+  const r = await fetch(base + '/api/' + path, { method, headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) }, body: body && JSON.stringify(body) });
+  return { status: r.status, data: await r.json().catch(() => ({})) };
+};
+const check = (name, ok, extra = '') => { ok ? pass++ : failN++; console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (ok ? '' : '  ' + extra)); };
+const reg = (n, epic, age, c, over = {}) => call('register', { method: 'POST', body: { name: n, email: n.toLowerCase() + '@test.com', epic, age, constituency: c, residence: 'Hyderabad', password: 'secret1', declaration: true, ...over } });
+
+let r = await call('public/summary'); check('public summary works', r.status === 200 && r.data.constituencies === 4);
+r = await reg('Under', 'ABC1111111', 17, 'Hyderabad'); check('reject age 17', r.status === 400);
+r = await reg('BadId', 'AB12', 30, 'Hyderabad'); check('reject bad voter ID', r.status === 400);
+r = await reg('NoDecl', 'ABC2222222', 30, 'Hyderabad', { declaration: false }); check('reject missing declaration', r.status === 400);
+r = await reg('Anil', 'ABC3333333', 30, 'Hyderabad'); check('register Anil', r.status === 200, JSON.stringify(r.data));
+r = await reg('Bina', 'ABC4444444', 28, 'Hyderabad'); check('register Bina', r.status === 200);
+r = await reg('Chitra', 'ABC5555555', 40, 'Chevella'); check('register Chitra', r.status === 200);
+r = await reg('Anil', 'ABC9999999', 30, 'Hyderabad'); check('duplicate email -> 409', r.status === 409);
+r = await reg('Dup', 'ABC3333333', 30, 'Hyderabad'); check('duplicate voter ID -> 409', r.status === 409);
+r = await call('login', { method: 'POST', body: { email: 'anil@test.com', password: 'wrong' } }); check('wrong password -> 401', r.status === 401);
+const login = async (e, p) => (await call('login', { method: 'POST', body: { email: e, password: p } })).data.token;
+const anil = await login('anil@test.com', 'secret1'), bina = await login('bina@test.com', 'secret1'), chitra = await login('chitra@test.com', 'secret1'), admin = await login('admin@vote.com', 'admin123');
+check('all four logins give tokens', anil && bina && chitra && admin);
+r = await call('ballot', { token: anil }); check('voter sees only own constituency (3 Hyderabad)', r.data.candidates.length === 3 && r.data.candidates.every(c => c.constituency === 'Hyderabad'));
+r = await call('ballot', { token: admin }); check('officer sees all candidates', r.data.candidates.length === 9);
+r = await call('results', { token: anil }); check('voter blocked from results while open', r.status === 403);
+r = await call('results', { token: admin }); check('officer can read results while open', r.status === 200);
+r = await call('stats', { token: anil }); check('stats: 3 registered voters', r.data.totals.registered === 3, JSON.stringify(r.data.totals));
+r = await call('admin/voters', { token: anil }); check('voter blocked from admin API', r.status === 403);
+r = await call('vote', { method: 'POST', token: anil, body: { candidateId: 1 } }); check('Anil votes for candidate 1', r.status === 200 && /^VR-/.test(r.data.receipt), JSON.stringify(r.data));
+r = await call('vote', { method: 'POST', token: anil, body: { candidateId: 1 } }); check('second vote blocked (409)', r.status === 409);
+r = await call('vote', { method: 'POST', token: bina, body: { candidateId: 6 } }); check('vote for other constituency rejected', r.status === 400);
+r = await call('vote', { method: 'POST', token: bina, body: { candidateId: 'nota' } }); check('Bina votes NOTA', r.status === 200);
+r = await call('vote', { method: 'POST', token: admin, body: { candidateId: 1 } }); check('officer cannot vote', r.status === 403);
+r = await call('ballot', { token: anil }); check('ballot shows hasVoted + receipt', r.data.hasVoted === true && !!r.data.receipt);
+r = await call('profile', { token: anil }); check('profile shows EPIC and receipt', r.data.epic === 'ABC3333333' && !!r.data.receipt);
+r = await call('profile', { method: 'PUT', token: anil, body: { name: 'Anil K', age: 31, residence: 'Secunderabad' } }); check('profile update', r.status === 200);
+r = await call('admin/candidates/1', { method: 'DELETE', token: admin }); check('cannot remove candidate after voting', r.status === 409);
+r = await call('admin/election', { method: 'POST', token: admin, body: { open: false } }); check('officer closes polling', r.status === 200);
+r = await call('vote', { method: 'POST', token: chitra, body: { candidateId: 'nota' } }); check('vote refused when closed', r.status === 403);
+r = await call('results', { token: anil }); const b = r.data.blocks;
+check('voter sees only own constituency results', r.status === 200 && b.length === 1 && b[0].constituency === 'Hyderabad');
+check('tally: 1 vote + 1 NOTA', b[0].candidates.find(c => c.id === 1).votes === 1 && b[0].nota === 1);
+r = await call('public/summary'); check('public summary reports closed', r.data.open === false);
+for (const p of ['index', 'login', 'register', 'dashboard', 'ballot', 'results', 'stats', 'profile', 'help', 'admin']) { const s = (await fetch(`${base}/${p}.html`)).status; check(`page ${p}.html served`, s === 200); }
+for (const f of ['css/theme.css', 'js/core.js', 'config.xml']) check(`asset ${f} served`, (await fetch(`${base}/${f}`)).status === 200);
+console.log(`\n${pass} passed, ${failN} failed`);

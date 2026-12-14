@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<election>
+  <title>General Election 2026</title>
+  <subtitle>Official Online Voting Portal · Secure · Secret · One Voter, One Vote</subtitle>
+  <helpline>Voter Helpline: 1950</helpline>
+  <constituencies>
+    <constituency>Hyderabad</constituency>
+    <constituency>Secunderabad</constituency>
+    <constituency>Chevella</constituency>
+    <constituency>Malkajgiri</constituency>
+  </constituencies>
+  <notices>
+    <notice>Keep your Voter ID (EPIC) ready before you register.</notice>
+    <notice>NOTA is available on every ballot.</notice>
+    <notice>Your vote is secret. Never share your password or receipt number.</notice>
+    <notice>Results are published only after the Election Officer closes polling.</notice>
+  </notices>
+  <rules>
+    <rule>Only citizens aged 18 or above with a valid Voter ID (EPIC) can register.</rule>
+    <rule>You can vote only in the constituency where you are registered.</rule>
+    <rule>Each voter gets exactly one vote. It cannot be changed after confirmation.</rule>
+    <rule>Voting is secret. Your receipt proves you voted but never reveals your choice.</rule>
+    <rule>Results are published only after polling is closed by the Election Officer.</rule>
+  </rules>
+  <guide>
+    <step>Register once with your Voter ID, age, constituency and residence.</step>
+    <step>Log in and open the Ballot to see the candidates of your constituency.</step>
+    <step>Read each candidate's profile: education, occupation, background and manifesto.</step>
+    <step>Choose a candidate, or NOTA if you support none.</step>
+    <step>Check the confirmation screen and confirm your vote.</step>
+    <step>Save your receipt number as proof that you voted.</step>
+  </guide>
+  <faq>
+    <item><q>What is NOTA?</q><a>NOTA means None of the Above. It lets you record that you reject all candidates. NOTA votes are counted and shown, but the candidate with the most votes still wins.</a></item>
+    <item><q>What is a Voter ID (EPIC)?</q><a>It is your Elector Photo Identity Card number: 3 letters followed by 7 digits, for example ABC1234567.</a></item>
+    <item><q>Is my vote really secret?</q><a>Yes. Votes are stored without your identity. The system only records that you have voted, never whom you voted for.</a></item>
+    <item><q>Can I change my vote?</q><a>No. Once confirmed, a vote is final. Please review the confirmation screen carefully.</a></item>
+    <item><q>Why can I not see results?</q><a>Results stay hidden while polling is open and appear once the Election Officer closes the election.</a></item>
+    <item><q>I forgot my receipt number.</q><a>Open My Profile. Your receipt number is shown there after you vote.</a></item>
+    <item><q>How can I see how many voters have registered?</q><a>Open the Statistics page. It shows registered voters and turnout for every constituency, never individual choices.</a></item>
+  </faq>
+</election>

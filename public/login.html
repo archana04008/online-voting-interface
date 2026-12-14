@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login · Online Voting</title>
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+  <div id="top"></div>
+  <main class="wrap narrow">
+    <section class="card">
+      <h2>Voter / Admin Login</h2>
+      <p class="muted">Sign in with the email address you registered with.</p>
+      <div id="notice"></div>
+      <form id="loginForm" class="form" novalidate>
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="password">Password</label>
+        <div class="pw">
+          <input id="password" type="password" autocomplete="current-password" required>
+          <button type="button" class="eye" aria-label="Show or hide password">👁</button>
+        </div>
+        <button class="btn primary" type="submit">Login</button>
+      </form>
+      <p class="switch">New voter? <a href="register.html">Register here</a></p>
+      <p class="hint" style="text-align:center">Election Officers sign in on this page too.</p>
+    </section>
+  </main>
+  <div id="bottom"></div>
+  <script type="module" src="js/login.js"></script>
+</body>
+</html>
